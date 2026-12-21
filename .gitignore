@@ -53,3 +53,26 @@ next-env.d.ts
 /playwright-report/
 /lighthouse-tmp/
 .neon
+
+# Local editor and assistant settings
+/.claude/
+/.codex/
+/.mcp.json
+/skills-lock.json
+/.idea/
+/.vscode/
+
+# Credentials and local data
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+.envrc
+*.log
+
+# Local coursework and report exports
+/AWT_Semester_ProjectBAI6.pdf
+/screenshots/
+/docs/*.docx
+/docs/_preview.pdf
