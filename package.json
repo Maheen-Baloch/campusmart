@@ -23,6 +23,7 @@
     "bench:nplus1": "tsx --conditions=react-server scripts/n-plus-one.ts",
     "bench:explain": "tsx --conditions=react-server scripts/explain.ts",
     "db:stats": "tsx --conditions=react-server scripts/pg-stats.ts",
+    "bundle:size": "tsx --conditions=react-server scripts/bundle-size.ts",
     "smoke": "tsx --conditions=react-server scripts/smoke.ts",
     "flows": "tsx --conditions=react-server scripts/flows.ts",
     "images": "tsx scripts/generate-images.ts",

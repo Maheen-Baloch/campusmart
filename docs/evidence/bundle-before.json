@@ -1,0 +1,56 @@
+{
+  "base": "http://localhost:3000",
+  "measuredAt": "2026-12-21T07:42:11.821Z",
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "scripts": 11,
+      "raw": 601238,
+      "gzip": 187322
+    },
+    {
+      "path": "/products",
+      "status": 200,
+      "scripts": 11,
+      "raw": 603203,
+      "gzip": 187974
+    },
+    {
+      "path": "/products/1441",
+      "status": 200,
+      "scripts": 11,
+      "raw": 618250,
+      "gzip": 193889
+    },
+    {
+      "path": "/vendors",
+      "status": 200,
+      "scripts": 11,
+      "raw": 601238,
+      "gzip": 187322
+    },
+    {
+      "path": "/help",
+      "status": 200,
+      "scripts": 10,
+      "raw": 586476,
+      "gzip": 181717
+    },
+    {
+      "path": "/login",
+      "status": 200,
+      "scripts": 12,
+      "raw": 596697,
+      "gzip": 186125
+    },
+    {
+      "path": "/vendor/products/new",
+      "status": 200,
+      "scripts": 14,
+      "raw": 723614,
+      "gzip": 223790
+    }
+  ],
+  "sharedGzip": 181717
+}

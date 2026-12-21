@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { formatPrice } from "@/lib/money";
-
-type Suggestion = { id: number; title: string; priceCents: number };
+// Imported normally on purpose. Loading it with next/dynamic was measured to make the bundle every
+// page shares 0.9 KB gzip *larger* (the lazy wrapper outweighs this tiny list). See REPORT 6.6.
+import SearchSuggestions, { type Suggestion } from "./SearchSuggestions";
 
 /**
  * Header search. Debounced (400 ms). While typing it:
@@ -93,15 +92,7 @@ export default function SearchBox() {
         autoComplete="off"
       />
       {open && suggestions.length > 0 ? (
-        <ul id={listId} className="suggestions">
-          {suggestions.map((s) => (
-            <li key={s.id}>
-              <Link href={`/products/${s.id}`} onClick={() => setOpen(false)}>
-                <span>{s.title}</span> <span className="muted">{formatPrice(s.priceCents)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <SearchSuggestions id={listId} items={suggestions} onPick={() => setOpen(false)} />
       ) : null}
     </div>
   );

@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { parsePriceToCents } from "./money";
+import { CONDITIONS, SORTS, type Sort } from "./constants";
 
-export const CONDITIONS = ["New", "Like New", "Good", "Fair"] as const;
-export const SORTS = ["newest", "price_asc", "price_desc"] as const;
-export type Sort = (typeof SORTS)[number];
+// Re-exported so server code can keep importing them from here. Client Components must import
+// from "./constants" instead, or Zod ends up in the browser bundle.
+export { CONDITIONS, SORTS, type Sort };
 
 export type FieldErrors = Record<string, string[]>;
 
