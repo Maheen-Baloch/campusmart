@@ -73,11 +73,15 @@ async function Results({ searchParams }: Props) {
           <Link href="/products" className="primary-btn">Clear all filters</Link>
         </div>
       ) : (
+        <>
+        {/* Cards use <h3>; this keeps the heading outline h1 -> h2 -> h3 for screen readers (Lighthouse heading-order). */}
+        <h2 className="sr-only">Search results</h2>
         <div className="product-grid">
           {result.items.map((p, i) => (
             <ProductCard key={p.id} product={p} priority={i < 3} />
           ))}
         </div>
+        </>
       )}
       <Pagination
         base={base}

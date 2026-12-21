@@ -1,0 +1,63 @@
+
+
+
+Server Action flows against https://campusmart-chi.vercel.app
+
+Registration & login
+  ✔ register: invalid input shows field errors (no account created)
+  ✔ register: password needs a number; vendor needs a store name
+  ✔ register vendor -> 303 + session cookie, lands on vendor dashboard
+  ✔ register: duplicate email (case-insensitive) rejected
+  ✔ register buyer -> 303 + cookie
+  ✔ login: wrong password -> generic message
+  ✔ login: unknown email -> the SAME generic message (no enumeration)
+  ✔ login: open-redirect target is ignored (lands on /)
+  ✔ login: protocol-relative //evil is ignored
+  ✔ login: safe ?next=/products/5 is honoured
+  ✔ login: rate limited after 5 failed attempts
+
+Admin approves the vendor
+  ✔ admin login -> /admin
+  ✔ new vendor starts as pending
+  ✔ admin approves vendor
+  ✔ vendor is approved in DB
+
+Vendor creates & edits a product (validation, upload, cache invalidation)
+  ✔ product form: validation errors for bad title/price/stock
+  ✔ upload: file with fake .png extension but wrong content is rejected
+  ✔ upload: file over 2 MB is rejected
+  ✔ create product with PNG upload -> 303 /vendor/products
+  ✔ product + image row stored
+  ✔ uploaded image is served with image/png + nosniff (Vercel Blob)
+  ✔ published product page shows Rs. 1,000
+  ✔ new product is searchable in the catalogue immediately (publish-now invalidated cache)
+  ✔ "Publish now" edit is visible IMMEDIATELY (updateTag): Rs. 1,234
+  ✔ plain "Save" edit appears within the revalidate window (revalidateTag, stale-while-revalidate)
+
+Reservation, stock and orders
+  ✔ reserve: quantity above max rejected
+  ✔ reserve: asking for more than the stock -> clear message, stock untouched
+  ✔ two buyers race for the LAST unit over HTTP: exactly one wins, one gets a clear message
+  ✔ stock is exactly 0 (never negative)
+  ✔ stock API reports out of stock
+  ✔ winner sees their reserved order
+  ✔ the other buyer cannot open that order (404)
+  ✔ vendor confirms the order
+  ✔ vendor completes the order
+  ✔ a completed order has no further actions (cannot be cancelled)
+
+Reviews & moderation
+  ✔ buyer without a completed order gets NO review form
+  ✔ review: rating and length validated
+  ✔ review posted
+  ✔ review appears on the product page
+  ✔ buyer who already reviewed no longer sees the form
+  ✔ admin removes the review
+
+Cancel restocks; suspension hides the store
+  ✔ reserve 2 of 2 -> stock 0
+  ✔ buyer cancels the reservation -> stock restored to 2
+  ✔ suspending a vendor hides all their products immediately
+  ✔ suspended vendor's store page is not found
+
+All flow checks passed ✔

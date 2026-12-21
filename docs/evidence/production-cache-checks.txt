@@ -1,0 +1,34 @@
+# Production cache checks (2026-12-21T07:57:57Z) against https://campusmart-chi.vercel.app
+/                              run1  200  x-vercel-cache=STALE  ttfb=0.599371s
+/                              run2  200  x-vercel-cache=HIT  ttfb=0.336903s
+/products                      run1  200  x-vercel-cache=HIT  ttfb=1.361950s
+/products                      run2  200  x-vercel-cache=HIT  ttfb=0.334022s
+/products/227                  run1  200  x-vercel-cache=HIT  ttfb=0.594693s
+/products/227                  run2  200  x-vercel-cache=HIT  ttfb=0.331477s
+/vendors/campus-electronics    run1  200  x-vercel-cache=HIT  ttfb=0.602491s
+/vendors/campus-electronics    run2  200  x-vercel-cache=HIT  ttfb=0.346081s
+/help/orders/refunds           run1  200  x-vercel-cache=HIT  ttfb=0.335733s
+/help/orders/refunds           run2  200  x-vercel-cache=HIT  ttfb=0.336378s
+/categories/books              run1  200  x-vercel-cache=STALE  ttfb=0.580917s
+/categories/books              run2  200  x-vercel-cache=HIT  ttfb=0.337898s
+
+## /account (SSR, per user) without a session -> proxy redirect
+/account -> 307 https://campusmart-chi.vercel.app/login?next=%2Faccount
+
+## /api/products/[id]/stock must not be cached
+cache-control: no-store, max-age=0
+x-vercel-cache: MISS
+
+## POST /api/revalidate
+no secret      -> 401
+{"error":{"code":"forbidden","message":"Invalid secret"}}  <- wrong secret
+{"error":{"code":"bad_request","message":"Invalid body","details":["Provide a tag or a path"]}}  <- right secret, bad body
+{"revalidated":true,"tag":"product:227","now":1797839915819}  <- right secret, tag product:227
+
+## redirects / rewrite
+/shop/227 -> 308 https://campusmart-chi.vercel.app/products/227
+/old-help/orders/refunds -> 308 https://campusmart-chi.vercel.app/help/orders/refunds
+/s/campus-electronics (rewrite) -> 200 url-unchanged
+
+## health
+{"status":"ok","db":"up","latencyMs":2}

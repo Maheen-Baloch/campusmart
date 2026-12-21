@@ -121,9 +121,15 @@ async function main() {
   check("create product with PNG upload -> 303 /vendor/products", r.status === 303 && r.location.endsWith("/vendor/products"), `${r.status} ${r.location} ${r.body.slice(0, 80)}`);
   const prod = (await db.execute<{ id: number; stock: number }>(sql`SELECT id, stock FROM products WHERE title=${`${tag} Textbook`}`)).rows[0];
   const img = (await db.execute<{ url: string }>(sql`SELECT url FROM product_images WHERE product_id=${prod.id}`)).rows[0];
-  check("product + image row stored", !!prod && !!img?.url.startsWith("/files/"), JSON.stringify(img));
-  const served = await fetch(BASE + img.url);
-  check("uploaded image is served with image/png + nosniff", served.status === 200 && served.headers.get("content-type") === "image/png" && served.headers.get("x-content-type-options") === "nosniff", `${served.status} ${served.headers.get("content-type")}`);
+  // Local disk -> "/files/<uuid>.png" served by our route; Vercel -> a Vercel Blob URL (object storage).
+  const onBlob = !!img?.url.startsWith("https://") && new URL(img.url).hostname.endsWith(".public.blob.vercel-storage.com");
+  check("product + image row stored", !!prod && (!!img?.url.startsWith("/files/") || onBlob), JSON.stringify(img));
+  const served = await fetch(onBlob ? img.url : BASE + img.url);
+  check(
+    `uploaded image is served with image/png + nosniff (${onBlob ? "Vercel Blob" : "/files route"})`,
+    served.status === 200 && served.headers.get("content-type") === "image/png" && served.headers.get("x-content-type-options") === "nosniff",
+    `${served.status} ${served.headers.get("content-type")} nosniff=${served.headers.get("x-content-type-options")}`,
+  );
 
   let html = await anon.html(`/products/${prod.id}`);
   check("published product page shows Rs. 1,000", html.includes("Rs. 1,000"));
