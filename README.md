@@ -12,7 +12,8 @@ Buyers browse and **reserve** items, vendors manage storefronts and orders, admi
 | Validation | Zod (shared by client forms, Server Actions and Route Handlers) |
 | Tests | Vitest (57 unit + DB integration tests), Playwright (e2e), HTTP smoke + flow scripts |
 
-**Deployed URL:** _add yours here after deploying_
+**Deployed URL:** https://campusmart-chi.vercel.app (Vercel + Neon Postgres + Vercel Blob; seeded with the same demo data and accounts as below)
+**Repository:** https://github.com/Maheen-Baloch/campusmart
 
 ---
 
@@ -85,6 +86,7 @@ Only `NEXT_PUBLIC_*` values can reach the browser; the build output was verified
 | `npm run bench:explain` | `EXPLAIN ANALYZE` with and without the secondary indexes (`-- --plans` prints full plans) |
 | `npm run db:stats` | Top queries from `pg_stat_statements` |
 | `npm run analyze` | Turbopack bundle analyzer (`next analyze`) |
+| `npm run bundle:size` | First-load JS per page (gzip) from a running server, and which Client Components each chunk contains (`-- --base=https://...` for a deployment) |
 | `npm run images` / `check:images` | Regenerate the product/shop/category pictures / verify every referenced image exists |
 | `npm run db:generate` | Generate a new migration after editing `src/db/schema.ts` |
 
@@ -140,15 +142,21 @@ docs/REPORT.md  technical report draft (evidence, tables, diagrams)
 * **Safe reservation:** `src/db/orders.ts` (one transaction, conditional `UPDATE ... WHERE stock >= qty`, check the row count). Proven by `tests/unit/reservations.integration.test.ts`, `npm run test:concurrency` and the HTTP race in `npm run flows`.
 * **Uploads:** magic-byte sniffing, 2 MB each, max 5 per product, random UUID file names, served by `/files/[name]`, displayed with `next/image`.
 
-## 7. Deploying
+## 7. Deploying (how production was set up)
 
-1. Create a PostgreSQL database (Neon or Supabase recommended) and copy **both** the pooled and the direct connection strings.
-2. Set the environment variables above in your host. `NEXT_PUBLIC_SITE_URL` must be the final `https://` URL.
-3. Run migrations and seed once from your machine: `DIRECT_URL=... npm run db:setup`.
-4. Build must be able to reach the database (it pre-renders product/category pages).
-5. **Uploads:** the default stores files on local disk. On serverless hosts (Vercel) disk is ephemeral, so move `src/lib/upload.ts` to object storage (S3, Vercel Blob, Cloudinary) and add the host to `images.remotePatterns` in `next.config.ts`. On Docker/Railway/Render, mount a volume at `UPLOAD_DIR`.
-6. Verify ISR in production: edit a product as a vendor ("Save changes" appears within about a minute; "Publish now" is immediate), or `curl -X POST $URL/api/revalidate -H "x-revalidate-secret: $REVALIDATE_SECRET" -H "content-type: application/json" -d '{"tag":"products"}'`.
+Production runs on **Vercel** at https://campusmart-chi.vercel.app. Full details and verification evidence: `docs/REPORT.md` section 6.7.
+
+1. `vercel link` (project `campusmart`).
+2. Database: `vercel integration add neon` (free plan, region `iad1`, next to the functions). This adds `DATABASE_URL` (the **pooled** `-pooler` host) and `DATABASE_URL_UNPOOLED` to the project.
+3. Migrate and seed once from a dev machine over the **direct** URL: `DIRECT_URL=<unpooled> DATABASE_URL=<unpooled> npm run db:setup`.
+4. Uploads: `vercel blob create-store campusmart-images --access public` (adds `BLOB_READ_WRITE_TOKEN`). `src/lib/upload.ts` switches to Blob automatically when that variable is set, because Vercel functions have no persistent disk.
+5. Production variables (`vercel env add <NAME> production`): `SESSION_SECRET` and `REVALIDATE_SECRET` (sensitive, new random values), `NEXT_PUBLIC_SITE_URL=https://campusmart-chi.vercel.app` (also enables the `Secure` cookie flag), `DB_POOL_MAX=3`, `SLOW_QUERY_MS=200`, `LOG_LEVEL=info`.
+6. `vercel deploy --prod`. The build reaches Neon to prerender product/category/vendor pages.
+7. Verify: `curl https://campusmart-chi.vercel.app/api/health`, then `BASE_URL=https://campusmart-chi.vercel.app DATABASE_URL=<unpooled> npm run flows` (41 checks incl. "Publish now" invalidation, Blob upload and the reservation race; all pass), or revalidate by hand:
+   `curl -X POST $URL/api/revalidate -H "x-revalidate-secret: $REVALIDATE_SECRET" -H "content-type: application/json" -d '{"tag":"products"}'`.
+
+**Neon tooling for coding agents** (optional): this repo includes the Neon agent skill (`.claude/skills/neon`, `skills-lock.json`) and a project-level Neon MCP server in `.mcp.json` (OAuth, no key in the file, pinned to the production Neon project). Teammates get a sign-in prompt the first time their agent uses it.
 
 ## 8. Known limitations
 
-See `docs/REPORT.md` section 8. In short: the login rate limiter is in-memory (per instance), uploads are on local disk by default, and Lighthouse numbers must be captured on your deployed site.
+See `docs/REPORT.md` section 8. In short: the login rate limiter is in-memory (per instance), and images removed from a product stay in Blob storage.

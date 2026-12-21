@@ -1,8 +1,7 @@
 # CampusMart: Technical Report (draft)
 
 > **How to use this draft.** Everything below was produced from the code in this repository and measured on the seeded database.
-> Items marked **TODO (team)** are things only your team can do (deployed-site Lighthouse run, screenshots, screen recording,
-> contribution statement). Convert to PDF (10 to 15 pages) after adding screenshots. Section 11 is the AI-use declaration the
+> Items marked **TODO (team)** are things only your team can do (screenshots, screen recording, contribution statement). Convert to PDF (10 to 15 pages) after adding screenshots. Section 11 is the AI-use declaration the
 > lab paper requires (section 13): complete it honestly, and make sure every member can explain the code.
 
 ## 1. Architecture
@@ -227,21 +226,69 @@ Migrations use `DIRECT_URL`, because transaction-mode poolers do not support ses
 
 ### 6.6 Front-end: bundle and Lighthouse
 
-* Largest client chunks after `next build`: 71 KB gzip (React/Next runtime), then 38, 36 and 31 KB. All client JS: 872 KB uncompressed across all routes.
-* Client Components are small islands; **heavy dependencies never reach the client**: `grep` over `.next/static` finds none of `drizzle-orm`, `bcryptjs`, `pg`, `SESSION_SECRET`, `REVALIDATE_SECRET` or the database URL.
-* Images: `next/image` with `sizes`, `priority` only on the above-the-fold images (first 3 cards, first gallery image, vendor banner), AVIF/WebP enabled, explicit width/height (no layout shift).
-* Fonts: `geist` package via `next/font` (self-hosted, no render-blocking request).
-* Bundle analysis: `npm run analyze` (`next analyze`, the Turbopack-compatible replacement for `@next/bundle-analyzer`, which only works with webpack).
-* **TODO (team): run Lighthouse (mobile) on `/`, one product page and `/products` on your deployed URL and fill in:**
+**Bundle analysis.** `npm run bundle:size` (`scripts/bundle-size.ts`) loads each page from a production server, collects every `<script src>` the HTML references, and sums the gzip size of those chunks (true first-load JS). It also names which of our Client Components each page-specific chunk contains. `npm run analyze` (`next analyze`, the Turbopack replacement for `@next/bundle-analyzer`, which only works with webpack) gives the interactive treemap.
+Raw numbers: `docs/evidence/bundle-before.json`, `bundle-after.json`.
 
-| Page | Performance | SEO | Accessibility | LCP | CLS |
+The bundle every page shares is 177.4 KB gzip (React, the Next.js router and our small global islands: nav, search box). The **largest page-specific Client Component chunk** was the vendor product form:
+
+| Chunk | Before | After |
+|---|---|---|
+| `ProductForm` chunk | **31.5 KB** gzip (contained all of Zod) | **6.7 KB** gzip |
+| `/vendor/products/new` first-load JS | 218.5 KB gzip | **187.8 KB** gzip (−30.7 KB, −14%) |
+| Every other page (`/`, `/products`, `/products/[id]`, `/vendors`, `/help`, `/login`) | 177.5 to 189.3 KB | unchanged (±0.1 KB) |
+
+*Cause:* `ProductForm` (`'use client'`) imported one array, `CONDITIONS`, from `lib/validation.ts`. That module builds Zod schemas at import time, so the whole Zod library was shipped to the browser to render four `<option>` tags.
+*Fix:* the plain constants moved to `lib/constants.ts` (no imports); `validation.ts` re-exports them for server code. Server-side validation is unchanged (it still runs in the Server Action).
+
+*Measured and rejected: `next/dynamic`.* We also lazy-loaded the header search-suggestion list with `next/dynamic` (it renders only after typing). Measured result: the shared bundle grew from 177.5 to 178.4 KB gzip, because the lazy-loading wrapper is larger than the tiny list it defers (`docs/evidence/bundle-experiment-dynamic-search.json`). The Next.js guide says the same: lazy-load code that is large or rarely needed, import small components normally. We reverted it. Our remaining Client Components are all small (the largest page chunk is now 11.9 KB, the product page: SWR + stock badge + reserve/wishlist/review forms, all visible or likely used on load), so there is no further `next/dynamic` candidate that would pay for its extra request.
+
+Other measures: heavy dependencies never reach the client (`grep` over `.next/static` finds none of `drizzle-orm`, `bcryptjs`, `pg`, `zod`, `SESSION_SECRET`, `REVALIDATE_SECRET` or the database URL); `next/image` with `sizes`, `priority` only on above-the-fold images, AVIF/WebP, explicit width/height; `geist` via `next/font` (self-hosted).
+
+**Lighthouse** 13.9.1, **mobile** profile (default emulation, slow-4G throttling), against the production deployment `https://campusmart-chi.vercel.app`, 3 runs per page, **median** shown. Raw reports: `docs/evidence/lighthouse/` (open in https://googlechrome.github.io/lighthouse/viewer/), summary `docs/evidence/lighthouse-mobile.json`.
+
+| Page | Performance (≥85) | SEO (≥95) | Accessibility (≥90) | LCP (<2.5 s) | CLS (<0.1) |
 |---|---|---|---|---|---|
-| `/` | | | | | |
-| `/products/[id]` | | | | | |
-| `/products` | | | | | |
+| `/` | **97** | **100** | **100** | 2.2 s | 0 |
+| `/products/227` | **99** | **100** | **100** | 1.1 s | 0 |
+| `/products` before | 100 | 100 | 98 | 1.4 s | 0 |
+| `/products` after | **100** | **100** | **100** | 1.4 s | 0 |
 
-  Design choices made for these targets: static shells served from cache, skeletons that match final dimensions, no client fetch for the main content, semantic landmarks, labelled controls, visible focus ring, skip link, `lang` on `<html>`, canonical URLs, Open Graph, JSON-LD.
-  If a score misses a target, record the first run ("before"), fix the top audit finding, and record "after".
+All targets were met on the first run. The one finding was on the catalogue: *heading-order* (product cards use `<h3>` directly under the page `<h1>`). Fix: a visually hidden `<h2>Search results</h2>` above the grid, so screen-reader users get a correct h1 → h2 → h3 outline. Accessibility 98 → 100.
+
+Design choices behind these numbers: static shells served from the CDN cache (`x-vercel-cache: HIT`), skeletons that match final dimensions (CLS 0), no client fetch for the main content, semantic landmarks, labelled controls, visible focus ring, skip link, `lang` on `<html>`, canonical URLs, Open Graph, JSON-LD.
+
+### 6.7 Deployment (M4.3)
+
+**Public URL: https://campusmart-chi.vercel.app** (Vercel, region `iad1`). Source: https://github.com/Maheen-Baloch/campusmart (private).
+
+| Piece | Production choice |
+|---|---|
+| Hosting | Vercel (Next.js 16 build, Fluid compute functions, CDN for prerendered shells) |
+| Database | Neon PostgreSQL 16, `iad1` (same region as the functions), created through the Vercel Marketplace. Migrated and seeded with the same data as local (500 users, 50 vendors, 2,000 products, 5,000 orders). |
+| Pooling | `DATABASE_URL` is Neon's **`-pooler`** (PgBouncer) host; `DB_POOL_MAX=3` per function instance. Migrations/seed ran over the direct (unpooled) URL. |
+| Uploads | Vercel Blob (public store). Functions have no persistent disk, so `lib/upload.ts` writes to Blob when `BLOB_READ_WRITE_TOKEN` is set; the Blob host is in `images.remotePatterns`. |
+
+**Production environment variables** (names only, values are secret):
+
+| Variable | Set by | Notes |
+|---|---|---|
+| `DATABASE_URL` | Neon integration | pooled connection string |
+| `DATABASE_URL_UNPOOLED` (+ `PG*`, `POSTGRES_*`) | Neon integration | direct string, used only for migrations from a dev machine |
+| `BLOB_READ_WRITE_TOKEN` | Blob store | uploads |
+| `SESSION_SECRET` | us (sensitive) | 48 random bytes, different from development |
+| `REVALIDATE_SECRET` | us (sensitive) | header secret for `POST /api/revalidate` |
+| `NEXT_PUBLIC_SITE_URL` | us | `https://campusmart-chi.vercel.app` (also turns on the cookie `Secure` flag) |
+| `DB_POOL_MAX` | us | `3` |
+| `SLOW_QUERY_MS` | us | `200` |
+| `LOG_LEVEL` | us | `info` |
+
+**ISR and on-demand revalidation verified in production** (`docs/evidence/production-cache-checks.txt`, `docs/evidence/flows-production.txt`):
+
+* Prerendered pages are served from the Vercel cache (`x-vercel-cache: HIT`, ~0.33 s TTFB). After the 60 s window, `/` and `/categories/books` answered `STALE` (served instantly, regenerated in the background) and then `HIT`: time-based ISR works.
+* `GET /api/products/[id]/stock` returns `cache-control: no-store` and `x-vercel-cache: MISS` on every call (the CSR badge is always live).
+* `POST /api/revalidate`: no secret → 401, wrong secret → 403, bad body → 400, valid → 200 `{"revalidated":true,"tag":"product:227"}`.
+* `npm run flows` against production (41 checks, all pass): a vendor's **"Publish now"** edit is visible on the public page **immediately** (`updateTag`); a plain **"Save"** appears within the revalidation window (`revalidateTag(…, "max")`); a new product is searchable at once; image upload to Blob; two buyers racing for the last unit over HTTP → exactly one wins; another buyer's order → 404; review and moderation flows; suspension hides a store immediately.
+* Redirects/rewrite: `/shop/227` → 308 `/products/227`; `/old-help/orders/refunds` → 308 `/help/orders/refunds`; `/s/campus-electronics` → 200 (rewrite, URL unchanged); `/account` without a session → 307 `/login?next=%2Faccount`.
 
 ## 7. Security measures
 
@@ -278,8 +325,9 @@ Evidence (all automated): Vitest 40 buyers/1 unit → exactly 1 order; 40 buyers
 * JSON-LD omits `availability` on purpose: stock is live (CSR), and the cached shell must not advertise stale stock.
 * Orders hold one product each (a reservation is a single-item "order"); there is no cart or payment, as the lab scopes reservation only.
 * Seeded stock does not reflect seeded orders (orders are history only).
+* Lighthouse runs are lab measurements from one machine; field data (CrUX / Vercel Speed Insights) will vary with real devices and networks.
+* Images that vendors remove from a product are deleted from the database but not from Blob storage (orphaned files are harmless but take space).
 * The Playwright suite (`tests/e2e`) was written but could **not be executed in the authoring sandbox** (no browser available). Run `npm run test:e2e` once on your machine; the HTTP-level `smoke` and `flows` scripts cover the same journeys and were run against the production build.
-* Lighthouse and the deployed URL are for the team to produce.
 
 ## 9. Pages Router comparison (short, as the lab allows)
 
