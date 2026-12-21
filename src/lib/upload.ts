@@ -38,11 +38,28 @@ export function uploadDir(): string {
   return path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR ?? "./uploads");
 }
 
-/** Stores one validated image on disk and returns its public URL (served by /files/[name]). */
+/**
+ * Stores one validated image and returns its public URL.
+ *
+ * - Vercel (BLOB_READ_WRITE_TOKEN set): object storage in Vercel Blob. Serverless functions have no
+ *   persistent disk, so files written locally would vanish. The Blob host is in images.remotePatterns.
+ * - Everywhere else: local disk under UPLOAD_DIR, served by /files/[name].
+ * The checks (magic bytes, size, random UUID name) are the same for both.
+ */
 export async function saveImage(file: File): Promise<{ url: string } | { error: string }> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = checkImage(file.name || "image", file.size, bytes);
   if (!check.ok) return { error: check.error };
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const { put } = await import("@vercel/blob");
+    const blob = await put(`products/${randomUUID()}.${check.ext}`, Buffer.from(bytes), {
+      access: "public",
+      contentType: check.mime,
+      addRandomSuffix: false,
+      cacheControlMaxAge: 31536000,
+    });
+    return { url: blob.url };
+  }
   const dir = uploadDir();
   await mkdir(dir, { recursive: true });
   const name = `${randomUUID()}.${check.ext}`;
