@@ -85,7 +85,9 @@ test("vendor creates, publishes and edits a product", async ({ page }) => {
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Price (Rs.)").fill("1500");
   await page.getByLabel("Stock").fill("4");
-  await page.getByLabel("Category").selectOption({ label: "Science" });
+  // Nested categories are indented with "— " in the dropdown, so match the option text, not an exact label.
+  const science = await page.locator("#categoryId option").filter({ hasText: /^(— )*Science$/ }).first().getAttribute("value");
+  await page.getByLabel("Category").selectOption(science!);
   await page.getByRole("button", { name: "Publish now" }).click();
   await expect(page).toHaveURL(/\/vendor\/products$/);
   await expect(page.getByRole("cell", { name: title })).toBeVisible();
