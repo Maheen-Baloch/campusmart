@@ -2,16 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-// Imported normally on purpose. Loading it with next/dynamic was measured to make the bundle every
-// page shares 0.9 KB gzip *larger* (the lazy wrapper outweighs this tiny list). See REPORT 6.6.
 import SearchSuggestions, { type Suggestion } from "./SearchSuggestions";
 
-/**
- * Header search. Debounced (400 ms). While typing it:
- *  1. fetches a few suggestions from GET /api/products (CSR), and
- *  2. syncs ?q= into the /products URL with router.replace so typing does not spam history.
- * It never navigates on first render, only when the user has actually typed something.
- */
 export default function SearchBox() {
   const router = useRouter();
   const pathname = usePathname();
@@ -23,7 +15,6 @@ export default function SearchBox() {
   const typed = useRef(false);
   const listId = useId();
 
-  // Keep the box in sync when the URL changes elsewhere (e.g. "clear filters").
   useEffect(() => {
     if (!typed.current) setQuery(urlQuery);
   }, [urlQuery]);
@@ -60,7 +51,6 @@ export default function SearchBox() {
         const json = (await res.json()) as { items: Suggestion[] };
         setSuggestions(json.items);
       } catch {
-        /* aborted or offline: suggestions are optional */
       }
     }, 250);
     return () => {

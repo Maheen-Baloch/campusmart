@@ -8,7 +8,6 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-/** SSG: the index and every article are pre-built at `next build`. */
 export function generateStaticParams() {
   return [{ slug: [] as string[] }, ...helpArticles.map((a) => ({ slug: a.slug.split("/") }))];
 }

@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { vendors } from "@/db/schema";
 import { actionUser } from "./guard";
 
-/** Vendor user + their storefront row, or null when not logged in as a vendor. */
 export async function requireVendorForAction() {
   const user = await actionUser("vendor");
   if (!user) return null;

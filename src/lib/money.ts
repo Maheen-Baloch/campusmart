@@ -1,4 +1,3 @@
-/** Money is stored as integer minor units (paisa). 250000 -> "Rs. 2,500". */
 const fmt = new Intl.NumberFormat("en-PK", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export function formatPrice(cents: number): string {
@@ -7,7 +6,6 @@ export function formatPrice(cents: number): string {
   return `Rs. ${Number.isInteger(rupees) ? fmt.format(rupees) : fmt.format(Number(rupees.toFixed(2)))}`;
 }
 
-/** Parses user input like "2500" or "2,500.50" into minor units. Returns null when invalid. */
 export function parsePriceToCents(input: string): number | null {
   const cleaned = input.replace(/,/g, "").trim();
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;

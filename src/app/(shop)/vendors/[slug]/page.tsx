@@ -49,7 +49,6 @@ async function Store({ params }: Props) {
   );
 }
 
-/** ISR: 20 stores pre-built, the rest on first visit. Revalidates every 60 s or on the vendor:<slug> tag. */
 export default function VendorStore(props: Props) {
   return (
     <Suspense fallback={<div className="section"><Spinner label="Loading store" /></div>}>

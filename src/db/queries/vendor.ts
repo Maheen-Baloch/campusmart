@@ -69,7 +69,6 @@ export type VendorProductEdit = {
   images: { id: number; url: string }[];
 };
 
-/** Ownership check built into the query: only the owning vendor can load a product for editing. */
 export async function queryVendorProductForEdit(productId: number, vendorId: number): Promise<VendorProductEdit | null> {
   const res = await db.execute<VendorProductEdit>(sql`
     SELECT p.id, p.title, p.description, p.condition, p.price_cents AS "priceCents", p.stock,

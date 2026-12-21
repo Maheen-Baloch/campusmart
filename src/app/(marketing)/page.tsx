@@ -3,10 +3,6 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import { getHomeData } from "@/db/cached";
 
-/**
- * Home: ISR. The data comes from a `use cache` function (60 s revalidate, tags: home/products/categories),
- * so the page is part of the static shell and refreshes in the background / on demand.
- */
 export default async function Home() {
   const { featured, categories } = await getHomeData();
   return (

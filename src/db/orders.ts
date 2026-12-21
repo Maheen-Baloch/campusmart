@@ -2,15 +2,6 @@ import { sql } from "drizzle-orm";
 import type { DB } from "@/db";
 import type { OrderStatus } from "@/db/schema";
 
-/* ------------------------------------------------------------------------------------------
- * Reservations (M3.4) - concurrency-safe stock decrement.
- *
- * The whole thing is ONE transaction whose first statement is a conditional UPDATE:
- *     UPDATE products SET stock = stock - $q WHERE id = $id AND stock >= $q ... RETURNING ...
- * Postgres takes a row lock for the UPDATE. When two buyers race for the last unit, the second
- * UPDATE waits for the first to commit, re-evaluates `stock >= $q` against the NEW value, finds
- * it false, and affects 0 rows. We check that row count; no read-then-write window exists.
- * ---------------------------------------------------------------------------------------- */
 
 export type ReserveFailure = "not_found" | "out_of_stock" | "insufficient_stock";
 export type ReserveResult =
@@ -35,7 +26,6 @@ export async function reserveProduct(
       RETURNING p.price_cents AS "priceCents", v.slug AS "vendorSlug", c.path AS "categoryPath"`);
 
     if (updated.rowCount === 0) {
-      // Work out WHY it failed so the buyer gets a clear message.
       const probe = await tx.execute<{ stock: number; status: string }>(
         sql`SELECT stock, status FROM products WHERE id = ${productId}`,
       );
@@ -65,7 +55,6 @@ export async function reserveProduct(
   });
 }
 
-/* ------------------------------------- order status ------------------------------------- */
 
 export type Actor = "buyer" | "vendor" | "admin";
 
@@ -76,21 +65,14 @@ const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   cancelled: [],
 };
 
-/** Pure rule: which status changes may this actor make? (unit tested) */
 export function canTransition(from: OrderStatus, to: OrderStatus, actor: Actor): boolean {
   if (!TRANSITIONS[from].includes(to)) return false;
-  if (actor === "buyer") return to === "cancelled" && from === "reserved"; // buyers may only cancel a fresh reservation
-  return true; // vendor (own orders) / admin
+  if (actor === "buyer") return to === "cancelled" && from === "reserved";
+  return true;
 }
 
 export type StatusResult = { ok: true; productIds: number[] } | { ok: false; code: "not_found" | "invalid_transition"; message: string };
 
-/**
- * Changes an order's status. Ownership is part of the WHERE clause:
- *  - buyer:  the order must belong to them
- *  - vendor: the order must contain at least one of THEIR products
- * Cancelling restocks the items in the same transaction.
- */
 export async function changeOrderStatus(
   db: DB,
   input: { orderId: number; to: OrderStatus; actor: Actor; buyerId?: number; vendorId?: number },
@@ -104,7 +86,6 @@ export async function changeOrderStatus(
           ? sql`AND EXISTS (SELECT 1 FROM order_items oi JOIN products p ON p.id = oi.product_id
                              WHERE oi.order_id = o.id AND p.vendor_id = ${input.vendorId ?? -1})`
           : sql``;
-    // FOR UPDATE: serialises concurrent status changes on the same order.
     const found = await tx.execute<{ status: OrderStatus }>(
       sql`SELECT o.status FROM orders o WHERE o.id = ${orderId} ${owner} FOR UPDATE OF o`,
     );

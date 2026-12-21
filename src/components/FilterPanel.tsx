@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 type Option = { path: string; name: string; depth: number };
 
-/** Catalogue filters. Submitting rewrites the URL (the single source of truth); no cursor is kept. */
 export default function FilterPanel({ categories }: { categories: Option[] }) {
   const router = useRouter();
   const sp = useSearchParams();

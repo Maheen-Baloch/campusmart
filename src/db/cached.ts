@@ -1,12 +1,4 @@
 "use cache";
-/**
- * Cached data layer (Cache Components). Every exported function is a `use cache` scope:
- *  - cacheLife   -> TIME-based revalidation (ISR window)
- *  - cacheTag    -> ON-DEMAND revalidation (revalidateTag / updateTag from Server Actions
- *                   and POST /api/revalidate)
- * Cached results are shared by all visitors, so nothing user-specific may ever be read here.
- * Arguments become part of the cache key, so callers pass normalised values.
- */
 import { cacheLife, cacheTag } from "next/cache";
 import { tags } from "@/lib/tags";
 import { parseCatalogueParams, type CatalogueParams } from "@/lib/validation";
@@ -21,7 +13,6 @@ import {
   querySitemapData,
 } from "./queries/catalogue";
 
-/** 60 s revalidate window, kept for a day before it must be rebuilt synchronously. */
 const MINUTE = { stale: 60, revalidate: 60, expire: 86_400 } as const;
 const HOURS = { stale: 300, revalidate: 3600, expire: 86_400 } as const;
 

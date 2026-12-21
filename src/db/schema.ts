@@ -53,7 +53,6 @@ export const vendors = pgTable(
   },
   (t) => [
     uniqueIndex("vendors_slug_unique").on(t.slug),
-    // One storefront per owner; also serves "find my vendor" lookups.
     uniqueIndex("vendors_owner_unique").on(t.ownerId),
     index("vendors_status_idx").on(t.status),
   ],
@@ -68,7 +67,6 @@ export const categories = pgTable(
     }),
     slug: text("slug").notNull(),
     name: text("name").notNull(),
-    // Full slug path, e.g. "books/engineering/mechanics". Used by /categories/[...path].
     path: text("path").notNull(),
   },
   (t) => [uniqueIndex("categories_path_unique").on(t.path), index("categories_parent_idx").on(t.parentId)],
@@ -87,7 +85,6 @@ export const products = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
     condition: text("condition").notNull().default("New"),
-    // Money is stored as integer minor units (paisa), never floats.
     priceCents: integer("price_cents").notNull(),
     stock: integer("stock").notNull().default(0),
     status: productStatus("status").notNull().default("draft"),
@@ -97,19 +94,14 @@ export const products = pgTable(
   (t) => [
     check("products_price_positive", sql`${t.priceCents} > 0`),
     check("products_stock_non_negative", sql`${t.stock} >= 0`),
-    // Catalogue default sort (newest first) with keyset pagination, published rows only.
     index("products_pub_created_idx")
       .on(t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst())
       .where(sql`${t.status} = 'published'`),
-    // Catalogue price sort / price range filter with keyset pagination.
     index("products_pub_price_idx")
       .on(t.priceCents, t.id)
       .where(sql`${t.status} = 'published'`),
-    // Category filter; also backs the FK so category deletes don't seq-scan.
     index("products_category_status_idx").on(t.categoryId, t.status),
-    // Vendor storefront and vendor dashboard.
     index("products_vendor_status_idx").on(t.vendorId, t.status),
-    // Substring search (ILIKE '%q%') on title.
     index("products_title_trgm_idx").using("gin", sql`${t.title} gin_trgm_ops`),
   ],
 );
@@ -140,7 +132,6 @@ export const orders = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    // "My orders" list: filter by buyer, newest first.
     index("orders_buyer_created_idx").on(t.buyerId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
     index("orders_status_idx").on(t.status),
   ],
@@ -162,7 +153,6 @@ export const orderItems = pgTable(
   (t) => [
     check("order_items_quantity_positive", sql`${t.quantity} > 0`),
     index("order_items_order_idx").on(t.orderId),
-    // Vendor order lists and sales dashboards join through product_id.
     index("order_items_product_idx").on(t.productId),
   ],
 );
@@ -201,7 +191,6 @@ export const wishlistItems = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.productId] }),
-    // Cascade deletes from products.
     index("wishlist_product_idx").on(t.productId),
   ],
 );

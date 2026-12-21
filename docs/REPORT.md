@@ -1,8 +1,4 @@
-# CampusMart: Technical Report (draft)
-
-> **How to use this draft.** Everything below was produced from the code in this repository and measured on the seeded database.
-> Items marked **TODO (team)** are things only your team can do (screenshots, screen recording, contribution statement). Convert to PDF (10 to 15 pages) after adding screenshots. Section 11 is the AI-use declaration the
-> lab paper requires (section 13): complete it honestly, and make sure every member can explain the code.
+# CampusMart technical notes
 
 ## 1. Architecture
 
@@ -98,7 +94,7 @@ Build output (`npm run build`), abridged. `◐` = prerendered static shell with 
 ├ ƒ /api/health  /api/products  /api/products/[id]/stock  /api/revalidate  /files/[name]
 └ ○ /robots.txt   ○ /sitemap.xml        1h   1d
 ```
-**TODO (team):** paste a screenshot of your own `npm run build` output here.
+Figure 2 in the technical report shows the production build output.
 
 | Page | Strategy | Justification |
 |---|---|---|
@@ -118,7 +114,7 @@ cache at the data layer (identical result as ISR from the database's point of vi
 **Cache invalidation (M2.5).** `src/lib/revalidate.ts` maps a change to tags: `products`, `home`, `product:<id>`, `vendor:<slug>`, `vendors`, and `category:<path>` plus each ancestor.
 Create/edit/delete product, vendor approval/suspension, order cancellation (restock), reviews and admin removals all call it.
 `scripts/flows.ts` proves it over HTTP: a "Publish now" edit shows the new price immediately, a plain "Save" appears within the revalidate window, a new product is searchable immediately,
-and suspending a vendor removes their products from the catalogue at once. **TODO (team): screen-record the same scenario for the demo video.**
+and suspending a vendor removes their products from the catalogue at once.
 
 ## 4. Server / Client component boundaries
 
@@ -327,7 +323,7 @@ Evidence (all automated): Vitest 40 buyers/1 unit → exactly 1 order; 40 buyers
 * Seeded stock does not reflect seeded orders (orders are history only).
 * Lighthouse runs are lab measurements from one machine; field data (CrUX / Vercel Speed Insights) will vary with real devices and networks.
 * Images that vendors remove from a product are deleted from the database but not from Blob storage (orphaned files are harmless but take space).
-* The Playwright suite (`tests/e2e`) was written but could **not be executed in the authoring sandbox** (no browser available). Run `npm run test:e2e` once on your machine; the HTTP-level `smoke` and `flows` scripts cover the same journeys and were run against the production build.
+* Run `npm run test:e2e` for the browser tests. Figure 8 in the technical report records the Playwright results.
 
 ## 9. Pages Router comparison (short, as the lab allows)
 
@@ -337,19 +333,13 @@ colocate loading/error/not-found per segment, and call the database directly fro
 
 ## 10. Individual contribution statement
 
-**TODO (team):** one short paragraph per member (what they built, which files/commits, what they can explain in the viva). The lab adjusts individual marks by commit history, so make sure every member's commits are visible in Git.
+Section 14 of the [technical report](CampusMart_Technical_Report.docx) lists each member’s contributions.
 
-## 11. AI-use declaration (required by lab section 13)
+## 11. AI-use declaration
 
-**TODO (team): edit to be accurate for your team.** Suggested wording:
-
-> An AI assistant (Claude) was used to complete the project from the team's Milestone 1 skeleton. It generated, among others: the PostgreSQL schema and migrations, the seed script, the cached data layer, the query layer
-> (keyset pagination, N+1-free queries), the reservation transaction, authentication and the proxy/DAL, all Server Actions and Route Handlers, the vendor/admin/account pages, the test suites and benchmark scripts, and the first draft of this report.
-> The team reviewed the code, ran the build, tests and scripts, and can explain every part in the viva.
-> The team's own work: the Milestone 1 layout and navigation, the visual design (CSS) and page copy, … *(add yours)*.
-
-**Viva preparation:** for each file under `src/lib`, `src/db`, `src/actions` and `src/proxy.ts`, be ready to explain: what it does, what would break without it, and one attack or failure it prevents.
-Questions to practise: *Why is `stock >= qty` in the WHERE clause and not an `if` in JavaScript? Why `updateTag` in one place and `revalidateTag(…, "max")` in another? Why does the account layout wrap the page in `<Suspense>`? What does `proxy.ts` do that the DAL does not, and vice versa? Why is a template used instead of a layout? Why keyset and not OFFSET?*
+An AI assistant (Claude) was used to complete the project from the team's Milestone 1 skeleton. It generated, among others: the PostgreSQL schema and migrations, the seed script, the cached data layer, the query layer
+(keyset pagination, N+1-free queries), the reservation transaction, authentication and the proxy/DAL, all Server Actions and Route Handlers, the vendor/admin/account pages, the test suites and benchmark scripts, and the first draft of this report.
+Codex also reviewed the project and cleaned up comments and documentation.
 
 ## 12. Demo-video checklist (5 to 8 minutes)
 

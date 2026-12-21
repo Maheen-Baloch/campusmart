@@ -25,14 +25,12 @@ export async function toggleWishlistAction(productId: number): Promise<WishlistR
   try {
     await db.insert(wishlistItems).values({ userId: user.id, productId: id.data }).onConflictDoNothing();
   } catch (err) {
-    // 23503 = foreign_key_violation (product does not exist)
     if ((err as { code?: string }).code === "23503") return { ok: false, message: "Product not found." };
     throw err;
   }
   return { ok: true, wishlisted: true };
 }
 
-/** Only buyers with a COMPLETED order for the product may review it, once per product. */
 export async function postReviewAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await actionUser("buyer");
   if (!user) return { message: "Log in with a buyer account to write a review." };
@@ -54,6 +52,6 @@ export async function postReviewAction(_prev: FormState, formData: FormData): Pr
     if ((err as { code?: string }).code === "23505") return { message: "You have already reviewed this product." };
     throw err;
   }
-  invalidateCatalogue({ productId }, "swr"); // refresh the cached average rating
+  invalidateCatalogue({ productId }, "swr");
   return { ok: true, message: "Thanks! Your review has been posted." };
 }

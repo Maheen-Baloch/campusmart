@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Shared error-boundary UI. `retry` re-fetches and re-renders the failed segment (Next 16.3+). */
 export default function ErrorView({
   error,
   retry,

@@ -1,11 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/**
- * End-to-end tests run against the PRODUCTION build:
- *   docker compose up -d db && npm run db:setup && npm run build
- *   npx playwright install chromium        (first time only)
- *   npm run test:e2e
- */
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,

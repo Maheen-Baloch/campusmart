@@ -5,7 +5,7 @@ import Image from "next/image";
 import SubmitButton from "./SubmitButton";
 import { FieldError, FormMessage } from "./FormField";
 import type { FormState } from "@/actions/types";
-import { CONDITIONS } from "@/lib/constants"; // not "@/lib/validation": that would ship Zod to the browser
+import { CONDITIONS } from "@/lib/constants";
 
 type Initial = {
   title: string;

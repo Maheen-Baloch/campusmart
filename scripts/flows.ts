@@ -2,17 +2,6 @@ import "./_env";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../src/db/client";
 
-/**
- * Functional test of the Server Actions through the REAL running server (no mocks).
- * Each form is submitted exactly like a browser without JavaScript would: we fetch the page,
- * copy the hidden `$ACTION_*` inputs React renders, and POST multipart/form-data.
- *
- *   npm run build && npm start      (terminal 1)
- *   npm run flows                   (terminal 2)
- *
- * It creates its own vendor/buyer/product, so it does not depend on seed rows (it only needs
- * the seeded admin account). Safe to run repeatedly.
- */
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const PASSWORD = "Flows-Pass-123";
 let failed = 0;
@@ -32,7 +21,6 @@ class Browser {
   async html(path: string) {
     return (await this.get(path)).text();
   }
-  /** Submits the form on `page` whose HTML matches `marker`. */
   async submit(page: string, marker: RegExp, fields: Record<string, string | Blob> = {}, filename = "file") {
     const html = await this.html(page);
     const forms = [...html.matchAll(/<form[\s\S]*?<\/form>/g)].map((m) => m[0]);
@@ -51,7 +39,7 @@ class Browser {
     }
     const res = await fetch(BASE + page, { method: "POST", body: fd, redirect: "manual", headers: { cookie: this.cookie, origin: BASE } });
     const set = res.headers.getSetCookie().find((c) => c.startsWith("cm_session="));
-    if (set) this.cookie = set.split(";")[0]; // "cm_session=<jwt>"
+    if (set) this.cookie = set.split(";")[0];
     const body = res.status >= 300 && res.status < 400 ? "" : await res.text();
     return { status: res.status, location: res.headers.get("location") ?? "", body, setCookie: set };
   }
@@ -121,7 +109,6 @@ async function main() {
   check("create product with PNG upload -> 303 /vendor/products", r.status === 303 && r.location.endsWith("/vendor/products"), `${r.status} ${r.location} ${r.body.slice(0, 80)}`);
   const prod = (await db.execute<{ id: number; stock: number }>(sql`SELECT id, stock FROM products WHERE title=${`${tag} Textbook`}`)).rows[0];
   const img = (await db.execute<{ url: string }>(sql`SELECT url FROM product_images WHERE product_id=${prod.id}`)).rows[0];
-  // Local disk -> "/files/<uuid>.png" served by our route; Vercel -> a Vercel Blob URL (object storage).
   const onBlob = !!img?.url.startsWith("https://") && new URL(img.url).hostname.endsWith(".public.blob.vercel-storage.com");
   check("product + image row stored", !!prod && (!!img?.url.startsWith("/files/") || onBlob), JSON.stringify(img));
   const served = await fetch(onBlob ? img.url : BASE + img.url);
@@ -207,7 +194,6 @@ async function main() {
   const storeRes = await anon.get(`/vendors/${(await db.execute<{ slug: string }>(sql`SELECT slug FROM vendors WHERE id=${vendorRow.id}`)).rows[0].slug}`);
   check("suspended vendor's store page is not found", (await storeRes.text()).includes("Store not found"));
 
-  // clean up everything this run created
   await db.execute(sql`DELETE FROM orders WHERE buyer_id IN (SELECT id FROM users WHERE email LIKE ${`flow-%-${stamp}@campusmart.test`})`);
   await db.execute(sql`DELETE FROM products WHERE vendor_id=${vendorRow.id}`);
   await db.execute(sql`DELETE FROM users WHERE email LIKE ${`flow-%-${stamp}@campusmart.test`}`);

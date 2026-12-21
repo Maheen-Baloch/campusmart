@@ -1,9 +1,5 @@
 import { slugify } from "../src/lib/slug";
 
-/**
- * Shared by scripts/seed.ts and scripts/generate-images.ts so that every product type and every
- * shop always points at the picture that was drawn for it.
- */
 export type IconName =
   | "headphones" | "speaker" | "laptop" | "mouse" | "phone" | "books" | "openbook" | "notebook" | "pen" | "palette"
   | "kettle" | "bed" | "box" | "bat" | "football" | "dumbbell" | "backpack" | "shirt" | "shoe" | "tote";
@@ -45,7 +41,6 @@ export const TREE: Node[] = [
     { name: "Fitness", icon: "dumbbell", price: [500, 9000], items: ["Dumbbell Set", "Yoga Mat", "Skipping Rope", "Resistance Bands", "Badminton Racket Pair"] } ] },
 ];
 
-/** A few nouns look wrong with their category's icon; draw a better-matching one. */
 export const ICON_OVERRIDES: Record<string, IconName> = {
   "tote-bag": "tote",
   "messenger-bag": "tote",
@@ -65,7 +60,6 @@ export const ICON_OVERRIDES: Record<string, IconName> = {
 
 export type ProductKind = { slug: string; noun: string; icon: IconName; hue: number };
 
-/** Every distinct product noun in the tree, with a stable icon and colour hue. */
 export function productKinds(): ProductKind[] {
   const out: ProductKind[] = [];
   let n = 0;
@@ -85,7 +79,6 @@ export function productKinds(): ProductKind[] {
 
 export const kindBySlug = (): Map<string, ProductKind> => new Map(productKinds().map((k) => [k.slug, k]));
 
-/* ----------------------------------- shops ----------------------------------- */
 
 export const SHOP_THEMES = [
   { key: "tech", icon: "laptop" as IconName, hue: 215, words: ["Tech", "Gadget", "Circuit", "Byte", "Volt"] },

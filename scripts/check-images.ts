@@ -4,7 +4,6 @@ import path from "node:path";
 import { sql } from "drizzle-orm";
 import { db, pool } from "../src/db/client";
 
-/** Verifies that every picture referenced by the database exists in public/ (or uploads/). `npm run check:images` */
 async function main() {
   const rows = (await db.execute<{ url: string }>(sql`
     SELECT DISTINCT url FROM product_images UNION SELECT DISTINCT image_url FROM vendors`)).rows;

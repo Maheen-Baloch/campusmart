@@ -1,4 +1,3 @@
-/** Consistent JSON error shape for every Route Handler: { error: { code, message, details? } } */
 export type ApiErrorBody = { error: { code: string; message: string; details?: unknown } };
 
 export function jsonError(status: number, code: string, message: string, details?: unknown, headers?: HeadersInit): Response {

@@ -10,11 +10,6 @@ function secretMatches(provided: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/**
- * POST /api/revalidate   header: x-revalidate-secret: <REVALIDATE_SECRET>
- * body: { "tag": "products" }  or  { "path": "/vendors" }
- * 401 = no/malformed credentials, 403 = wrong secret, 400 = bad body.
- */
 export async function POST(request: Request) {
   const expected = process.env.REVALIDATE_SECRET;
   if (!expected) return errors.server("Revalidation is not configured");

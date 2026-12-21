@@ -18,7 +18,6 @@ function parseId(raw: string): number | null {
   return /^\d{1,9}$/.test(raw) && Number(raw) > 0 ? Number(raw) : null;
 }
 
-/** ISR: the 50 most-reviewed products are pre-built; every other product is built on first visit and then cached. */
 export async function generateStaticParams() {
   const ids = await queryPopularProductIds(50);
   return ids.map((id) => ({ id: String(id) }));

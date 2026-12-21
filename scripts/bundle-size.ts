@@ -1,14 +1,3 @@
-/**
- * First-load JavaScript per page, measured the way a browser sees it.
- *
- * Fetches each page from a running server (`npm run build && npm start`), collects every
- * <script src="/_next/static/..."> in the HTML, downloads each chunk once and reports raw and gzip sizes.
- * It also lists the largest client chunks and which of our Client Components each one contains.
- *
- *   npm run bundle:size                       # against http://localhost:3000
- *   npm run bundle:size -- --base=https://...  # against a deployment
- *   npm run bundle:size -- --json=out.json     # also write the numbers to a file
- */
 import "./_env";
 import { gzipSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
@@ -22,8 +11,6 @@ const args = Object.fromEntries(
 const base = (args.base ?? "http://localhost:3000").replace(/\/$/, "");
 const login = { email: "vendor1@campusmart.test" };
 
-// Client Components we own: a marker string that survives minification (export names are stripped,
-// so we look for distinctive literals from each file).
 const markers: Record<string, RegExp> = {
   "SWR (library)": /revalidateOnFocus|dedupingInterval/,
   StockBadge: /Checking stock/,
@@ -65,7 +52,6 @@ async function page(path: string, cookie?: string) {
   return { path, status: res.status, scripts: srcs.length, raw, gzip, srcs };
 }
 
-/** Mints a vendor session (like scripts/smoke.ts) so vendor pages can be measured. Local only. */
 async function vendorCookie(): Promise<string | undefined> {
   if (args.base && !args.base.includes("localhost")) return undefined;
   try {

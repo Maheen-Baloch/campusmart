@@ -2,7 +2,6 @@ import { queryStock } from "@/db/queries/catalogue";
 import { NO_STORE, errors } from "@/lib/api";
 import { logger } from "@/lib/logger";
 
-/** GET /api/products/:id/stock: live stock for the product page badge. Never cached. */
 export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   if (!/^\d{1,9}$/.test(id)) return errors.badRequest("Product id must be a positive integer");

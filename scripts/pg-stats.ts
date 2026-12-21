@@ -1,7 +1,6 @@
 import "./_env";
 import { pool } from "../src/db/client";
 
-/** Top queries by total time from pg_stat_statements (M4.4 monitoring evidence). */
 async function main() {
   try {
     const r = await pool.query(`

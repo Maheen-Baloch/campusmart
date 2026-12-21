@@ -9,7 +9,6 @@ export default defineConfig({
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    // Migrations must use a direct (non-pooled) connection when one is available.
     url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
   },
 });

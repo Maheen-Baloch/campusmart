@@ -8,7 +8,6 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: "Login" }).click();
 }
 
-/** First published product that still has at least 3 units (so reruns keep working). */
 async function findStockedProductId(page: Page): Promise<number> {
   const res = await page.request.get("/api/products?limit=30");
   const { items } = (await res.json()) as { items: { id: number }[] };
@@ -23,24 +22,22 @@ test("register -> browse -> reserve -> view order (the lab's required end-to-end
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Campus Marketplace/ })).toBeVisible();
 
-  // header search updates the URL (replace, debounced) and the results
   await page.getByRole("combobox", { name: "Search products" }).fill("calculus");
   await expect(page).toHaveURL(/\/products\?q=calculus/);
   await expect(page.getByRole("status").filter({ hasText: /products? matching/ })).toBeVisible();
 
   const id = await findStockedProductId(page);
   await page.goto(`/products/${id}`);
-  await expect(page.getByText(/In stock|Only \d+ left/)).toBeVisible(); // live CSR stock badge
-  await page.getByRole("link", { name: "Reserve", exact: true }).click(); // anonymous -> login
+  await expect(page.getByText(/In stock|Only \d+ left/)).toBeVisible();
+  await page.getByRole("link", { name: "Reserve", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/login\\?next=%2Fproducts%2F${id}`));
 
-  // register a brand-new buyer; the ?next= is carried through the register link
   await page.getByRole("link", { name: "Register" }).click();
   await page.getByLabel("Full name").fill("E2E Buyer");
   await page.getByLabel("Email address").fill(`e2e-${Date.now()}@campusmart.test`);
   await page.getByLabel("Password").fill("E2e-password-1");
   await page.getByRole("button", { name: "Create Account" }).click();
-  await expect(page).toHaveURL(new RegExp(`/products/${id}$`)); // returned to the product
+  await expect(page).toHaveURL(new RegExp(`/products/${id}$`));
 
   await page.getByRole("button", { name: "Reserve" }).click();
   await expect(page).toHaveURL(/\/account\/orders\/\d+\?reserved=1/);
@@ -85,7 +82,6 @@ test("vendor creates, publishes and edits a product", async ({ page }) => {
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Price (Rs.)").fill("1500");
   await page.getByLabel("Stock").fill("4");
-  // Nested categories are indented with "— " in the dropdown, so match the option text, not an exact label.
   const science = await page.locator("#categoryId option").filter({ hasText: /^(— )*Science$/ }).first().getAttribute("value");
   await page.getByLabel("Category").selectOption(science!);
   await page.getByRole("button", { name: "Publish now" }).click();

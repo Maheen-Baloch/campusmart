@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { Role } from "@/db/schema";
 
 export const SESSION_COOKIE = "cm_session";
-export const SESSION_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+export const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 
 export type SessionClaims = { sub: number; role: Role };
 
@@ -24,7 +24,6 @@ export async function signSession(claims: SessionClaims): Promise<string> {
     .sign(key());
 }
 
-/** Returns the claims for a valid, unexpired token, otherwise null. Never throws on bad input. */
 export async function verifySession(token: string | undefined | null): Promise<SessionClaims | null> {
   if (!token) return null;
   try {

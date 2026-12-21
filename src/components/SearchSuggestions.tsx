@@ -5,10 +5,6 @@ import { formatPrice } from "@/lib/money";
 
 export type Suggestion = { id: number; title: string; priceCents: number };
 
-/**
- * The suggestion list under the header search box (shown after the visitor types two or more
- * characters).
- */
 export default function SearchSuggestions({
   id,
   items,

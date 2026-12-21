@@ -5,7 +5,6 @@ import { getVendorDirectory } from "@/db/cached";
 
 export const metadata: Metadata = { title: "Campus Vendors", description: "Discover trusted sellers in your university community.", alternates: { canonical: "/vendors" } };
 
-/** ISR: cached directory, revalidated every 60 s and whenever the `vendors` tag is invalidated. */
 export default async function VendorsPage() {
   const vendors = await getVendorDirectory();
   return (

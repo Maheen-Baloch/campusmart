@@ -6,7 +6,6 @@ import { queryBuyerOrders } from "../src/db/queries/account";
 import { queryCatalogue } from "../src/db/queries/catalogue";
 import { parseCatalogueParams } from "../src/lib/validation";
 
-/** N+1 evidence (M4.2): counts SQL statements for "naive" vs "fixed" implementations of two pages. */
 async function measure<T>(label: string, fn: () => Promise<T>) {
   resetQueryCount();
   const s = performance.now();

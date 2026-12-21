@@ -9,10 +9,6 @@ const fetcher = async (url: string): Promise<Stock> => {
   return res.json();
 };
 
-/**
- * Live stock (CSR). The rest of the product page is statically cached, so stock - which changes
- * with every reservation - is fetched in the browser and polled every 10 s via SWR.
- */
 export default function StockBadge({ productId }: { productId: number }) {
   const { data, error, isLoading } = useSWR(`/api/products/${productId}/stock`, fetcher, {
     refreshInterval: 10_000,

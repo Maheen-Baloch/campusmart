@@ -12,7 +12,6 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
   const { vendor } = await requireVendor();
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id)) notFound();
-  // Scoped by vendor_id: editing another vendor's product id returns nothing -> 404.
   const product = await queryVendorProductForEdit(Number(id), vendor.id);
   if (!product) notFound();
   const categories = await getCategoryOptions();

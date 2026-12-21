@@ -7,12 +7,6 @@ import * as s from "../src/db/schema";
 import { slugify } from "../src/lib/slug";
 import { TREE, kindBySlug, shopTheme, type Node } from "./_catalog";
 
-/**
- * Seed script: 50 vendors, 500 users, ~100 categories-tree nodes, 2,000 products,
- * 5,000 orders (+items), reviews and wishlists. Deterministic (fixed PRNG seed) so the
- * numbers in the report are reproducible.   Usage: npm run db:seed
- * Demo logins (password: Password123!): admin@campusmart.test, vendor1@campusmart.test, buyer1@campusmart.test
- */
 const PASSWORD = "Password123!";
 const N = { vendors: 50, users: 500, products: 2000, orders: 5000 };
 
@@ -58,9 +52,8 @@ async function main() {
   console.log("Resetting tables…");
   await db.execute(sql`TRUNCATE order_items, orders, reviews, wishlist_items, product_images, products, categories, vendors, users RESTART IDENTITY CASCADE`);
 
-  const passwordHash = await bcrypt.hash(PASSWORD, 10); // one hash shared by all seed users (fast)
+  const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
-  // ---- users: 1 admin, 50 vendor owners, rest buyers ----
   const userRows: (typeof s.users.$inferInsert)[] = [];
   userRows.push({ email: "admin@campusmart.test", passwordHash, name: "Platform Admin", role: "admin" });
   for (let i = 1; i <= N.vendors; i++) userRows.push({ email: `vendor${i}@campusmart.test`, passwordHash, name: `${pick(FIRST)} ${pick(LAST)}`, role: "vendor" });
@@ -71,10 +64,9 @@ async function main() {
   const vendorOwnerIds = insertedUsers.filter((u) => u.role === "vendor").map((u) => u.id);
   const buyerIds = insertedUsers.filter((u) => u.role === "buyer").map((u) => u.id);
 
-  // ---- vendors ----
   const usedSlugs = new Set<string>();
   const vendorRows: (typeof s.vendors.$inferInsert)[] = vendorOwnerIds.map((ownerId, i) => {
-    const theme = shopTheme(i); // shop #i has its own storefront picture: /vendors/shop-<i>.webp
+    const theme = shopTheme(i);
     let name = VENDOR_NAMES[i] ?? `${pick(theme.words)} ${pick(VENDOR_B)}`;
     while (usedSlugs.has(slugify(name))) name = `${pick(theme.words)} ${pick(VENDOR_B)} ${int(2, 99)}`;
     const slug = slugify(name);
@@ -90,7 +82,6 @@ async function main() {
   const approvedVendorIds = vendors.filter((v) => v.status === "approved").map((v) => v.id);
   const allVendorIds = vendors.map((v) => v.id);
 
-  // ---- categories ----
   type Leaf = { id: number; node: Node; img: string };
   const leaves: Leaf[] = [];
   async function insertNode(node: Node, parent: { id: number; path: string } | null, topImg: string) {
@@ -103,7 +94,6 @@ async function main() {
   for (const top of TREE) await insertNode(top, null, top.img ?? "notebook");
   const catCount = (await db.execute(sql`SELECT count(*)::int AS n FROM categories`)).rows[0].n;
 
-  // ---- products ----
   const kinds = kindBySlug();
   type P = typeof s.products.$inferInsert;
   const productRows: P[] = [];
@@ -139,11 +129,10 @@ async function main() {
     const [slug] = imageFor[i];
     if (!kinds.has(slug)) throw new Error(`No picture defined for "${slug}"`);
     imgRows.push({ productId: id, url: `/products/${slug}.webp`, position: 0 });
-    if (rand() < 0.6) imgRows.push({ productId: id, url: `/products/${slug}-b.webp`, position: 1 }); // second view
+    if (rand() < 0.6) imgRows.push({ productId: id, url: `/products/${slug}-b.webp`, position: 1 });
   });
   for (const c of chunk(imgRows, 1000)) await db.insert(s.productImages).values(c);
 
-  // ---- orders ----
   const sellable = productIds
     .map((id, i) => ({ id, price: productRows[i].priceCents, ok: productRows[i].status === "published" }))
     .filter((p) => p.ok);
@@ -172,7 +161,6 @@ async function main() {
   });
   for (const c of chunk(itemRows, 1500)) await db.insert(s.orderItems).values(c);
 
-  // ---- reviews (only for completed orders, one per product+user) ----
   const reviewRows: (typeof s.reviews.$inferInsert)[] = [];
   for (const r of reviewCandidates.values()) {
     if (rand() > 0.55) continue;
@@ -180,7 +168,6 @@ async function main() {
   }
   for (const c of chunk(reviewRows, 1500)) await db.insert(s.reviews).values(c);
 
-  // ---- wishlists ----
   const wish = new Map<string, { userId: number; productId: number }>();
   while (wish.size < 2500) {
     const userId = pick(buyerIds), productId = pick(sellable).id;

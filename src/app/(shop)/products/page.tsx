@@ -16,13 +16,6 @@ export const metadata: Metadata = {
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/**
- * Catalogue = ISR + on-demand revalidation, at the DATA level.
- * Reading `searchParams` is request-time by definition, so the page shell (heading, filters
- * skeleton) is static and the results stream in. The expensive part - the database query - is a
- * `use cache` function keyed by the normalised filters, tagged `products`, so it is served from
- * cache, refreshed every 60 s, and expired immediately by revalidateTag/updateTag.
- */
 export default function ProductsPage({ searchParams }: Props) {
   return (
     <div className="products-page">
@@ -74,7 +67,6 @@ async function Results({ searchParams }: Props) {
         </div>
       ) : (
         <>
-        {/* Cards use <h3>; this keeps the heading outline h1 -> h2 -> h3 for screen readers (Lighthouse heading-order). */}
         <h2 className="sr-only">Search results</h2>
         <div className="product-grid">
           {result.items.map((p, i) => (

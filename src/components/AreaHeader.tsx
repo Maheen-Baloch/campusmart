@@ -15,7 +15,6 @@ async function Who() {
   );
 }
 
-/** Compact top bar for the vendor and admin areas. */
 export default function AreaHeader({ label }: { label: string }) {
   return (
     <header className="header">

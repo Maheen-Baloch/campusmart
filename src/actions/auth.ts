@@ -23,7 +23,6 @@ function defaultDestination(role: "buyer" | "vendor" | "admin"): string {
   return role === "vendor" ? "/vendor/dashboard" : role === "admin" ? "/admin" : "/";
 }
 
-/** A plain "/" means "no particular page was requested", so the role's own landing page wins. */
 function destinationFor(next: string, role: "buyer" | "vendor" | "admin"): string {
   const fallback = defaultDestination(role);
   const safe = safeRedirectPath(next, fallback);
@@ -43,7 +42,6 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   }
   const { email, password } = parsed.data;
 
-  // Basic brute-force protection: 5 attempts / 15 min per (ip + email).
   const key = `${await clientIp()}|${email}`;
   const limit = loginLimiter.hit(key);
   if (!limit.allowed) {
@@ -59,7 +57,6 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     .from(users)
     .where(sql`lower(${users.email}) = ${email}`)
     .limit(1);
-  // Always run bcrypt, even for unknown emails, so timing does not reveal which emails exist.
   const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !valid) {
     return { message: "Invalid email or password.", values: { email } };
@@ -68,7 +65,6 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   loginLimiter.reset(key);
   await startSession(user.id, user.role);
   logger.info("login", { userId: user.id, role: user.role });
-  // redirect() works by throwing, so it must stay outside any try/catch.
   redirect(destinationFor(next, user.role));
 }
 
@@ -108,7 +104,6 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
             if (!taken.length) break;
             slug = `${base}-${i}`;
           }
-          // New vendors start as "pending" until an admin approves them.
           await tx.insert(vendors).values({ ownerId: u.id, slug, name: vendorName!, status: "pending", imageUrl: "/vendors/default.webp" });
         }
         return u;
@@ -117,7 +112,6 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
     await startSession(created.id, created.role);
     destination = destinationFor(next, created.role);
   } catch (err) {
-    // 23505 = unique_violation: two sign-ups raced for the same email.
     if ((err as { code?: string }).code === "23505") {
       return { errors: { email: ["An account with this email already exists"] }, values };
     }

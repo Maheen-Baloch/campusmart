@@ -20,7 +20,6 @@ export default async function OrderDetails({
   const user = await requireUser();
   const { orderId } = await params;
   if (!/^\d{1,9}$/.test(orderId)) notFound();
-  // The query is scoped to this buyer, so another user's order id yields "not found" (404).
   const order = await queryBuyerOrder(Number(orderId), user.id);
   if (!order) notFound();
   const justReserved = (await searchParams).reserved === "1";

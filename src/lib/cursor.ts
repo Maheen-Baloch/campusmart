@@ -1,4 +1,3 @@
-/** Opaque keyset-pagination cursors: base64url(JSON). Validated strictly on decode. */
 export type Cursor = { v: string | number; id: number };
 
 export function encodeCursor(c: Cursor): string {

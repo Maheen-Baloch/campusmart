@@ -14,10 +14,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
-    // Vendors may upload up to 5 images of 2 MB each in one Server Action request (default limit is 1 MB).
     serverActions: { bodySizeLimit: "11mb" },
   },
-  // Cache Components: `use cache`, <Suspense>-based partial prerendering, instant navigations.
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
@@ -30,8 +28,6 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    // Local /files/* uploads and /public images need no configuration. Add the host of your
-    // object storage (S3 / Cloudinary / Vercel Blob) here when you move uploads off local disk.
     remotePatterns: [
       { protocol: new URL(siteUrl).protocol.replace(":", "") as "http" | "https", hostname: new URL(siteUrl).hostname, ...(new URL(siteUrl).port ? { port: new URL(siteUrl).port } : {}), pathname: "/files/**" },
       { protocol: "https", hostname: "**.public.blob.vercel-storage.com" },
@@ -41,16 +37,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Legacy URLs (permanent): old product links and an old help path.
       { source: "/shop/:id(\\d+)", destination: "/products/:id", permanent: true },
       { source: "/old-help/:path*", destination: "/help/:path*", permanent: true },
-      // Convenience: /vendor lands on the dashboard (temporary, role-dependent target).
       { source: "/vendor", destination: "/vendor/dashboard", permanent: false },
     ];
   },
   async rewrites() {
     return [
-      // Short, shareable store URLs: /s/campus-electronics  ->  /vendors/campus-electronics
       { source: "/s/:slug", destination: "/vendors/:slug" },
     ];
   },

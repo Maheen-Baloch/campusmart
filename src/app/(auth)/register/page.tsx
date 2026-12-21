@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Create account", robots: { index: fa
 
 async function Form({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const raw = (await searchParams).next;
-  // Validate on the server too: never echo an unsafe redirect target back into the page.
   const next = safeRedirectPath(Array.isArray(raw) ? raw[0] : raw, "/");
   return <RegisterForm next={next} />;
 }

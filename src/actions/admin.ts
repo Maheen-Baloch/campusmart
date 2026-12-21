@@ -21,13 +21,11 @@ export async function setVendorStatusAction(formData: FormData): Promise<void> {
   const [v] = await db.update(vendors).set({ status: status.data }).where(eq(vendors.id, id.data)).returning({ slug: vendors.slug });
   if (v) {
     logger.info("vendor status changed", { vendorId: id.data, status: status.data, by: admin.id });
-    // Visibility of every one of this vendor's products changed: expire catalogue + vendor caches now.
     invalidateCatalogue({ vendorSlug: v.slug }, "now");
   }
   redirect("/admin/vendors");
 }
 
-/** Removes a listing. Products with order history are unpublished instead of deleted. */
 export async function removeListingAction(formData: FormData): Promise<void> {
   const admin = await actionUser("admin");
   if (!admin) redirect("/login");

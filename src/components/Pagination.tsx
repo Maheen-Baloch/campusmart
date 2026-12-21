@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-/** Keyset pagination controls. `base` is the current query string WITHOUT cursor/dir/page. */
 export default function Pagination({
   base,
   page,

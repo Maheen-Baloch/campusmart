@@ -3,10 +3,6 @@ import { db } from "@/db";
 import { decodeCursor, encodeCursor } from "@/lib/cursor";
 import type { CatalogueParams } from "@/lib/validation";
 
-/* ------------------------------------------------------------------------------------------
- * Public catalogue queries (uncached "cores"). The cached wrappers live in ../cached.ts.
- * Every value reaches Postgres as a bound parameter via the `sql` tag: no string-built SQL.
- * ---------------------------------------------------------------------------------------- */
 
 export type ProductCard = {
   id: number;
@@ -41,7 +37,6 @@ const TS_KEY = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 
 function filters(p: CatalogueParams, extra: Extra): SQL[] {
   const w: SQL[] = [sql`p.status = 'published'`];
-  // Every word must appear in the title (AND). Each word is a trigram-indexable ILIKE.
   for (const word of p.q.split(" ").filter(Boolean).slice(0, 6)) {
     w.push(sql`p.title ILIKE ${"%" + escapeLike(word) + "%"}`);
   }
@@ -64,11 +59,6 @@ const CARD_SELECT = sql`
   img.url AS image,
   r.avg_rating AS "avgRating", coalesce(r.review_count, 0)::int AS "reviewCount"`;
 
-/**
- * One statement returns the vendor name, category, first image and rating aggregate for every
- * card (JOINs + LATERAL subqueries). The naive version fetched these per product with
- * separate queries (1 + 3N queries); see scripts/n-plus-one.ts for the measured difference.
- */
 const CARD_FROM = sql`
   FROM products p
   JOIN vendors v ON v.id = p.vendor_id AND v.status = 'approved'
@@ -87,14 +77,12 @@ export async function queryCatalogue(p: CatalogueParams, extra: Extra = {}): Pro
   const where = filters(p, extra);
   const base = sql.join(where, sql` AND `);
 
-  // ---- total (same filters, no keyset condition, no lateral joins) ----
   const countQuery = db.execute<{ total: number }>(sql`
     SELECT count(*)::int AS total
     FROM products p
     JOIN vendors v ON v.id = p.vendor_id AND v.status = 'approved'
     WHERE ${base}`);
 
-  // ---- keyset condition ----
   let cursor = decodeCursor(p.cursor);
   if (cursor) {
     const valid = p.sort === "newest" ? typeof cursor.v === "string" && TS_KEY.test(cursor.v) : Number.isInteger(cursor.v);
@@ -138,7 +126,6 @@ export async function queryCatalogue(p: CatalogueParams, extra: Extra = {}): Pro
   };
 }
 
-/* ---------------------------------- single product ---------------------------------- */
 
 export type ProductDetail = {
   id: number;
@@ -198,7 +185,6 @@ export async function queryReviews(productId: number, limit = 20): Promise<Revie
   return res.rows;
 }
 
-/* ------------------------------- home, vendors, categories ------------------------------- */
 
 export type CategoryCard = { id: number; name: string; slug: string; path: string; productCount: number };
 
@@ -270,7 +256,6 @@ export async function queryAllCategories(): Promise<(CategoryNode & { depth: num
   return res.rows;
 }
 
-/* --------------------------- static-params / sitemap helpers --------------------------- */
 
 export async function queryTopCategoryPaths(): Promise<string[]> {
   const res = await db.execute<{ path: string }>(sql`SELECT path FROM categories WHERE parent_id IS NULL ORDER BY path`);

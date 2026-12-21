@@ -3,11 +3,6 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "../src/db/client";
 import { reserveProduct } from "../src/db/orders";
 
-/**
- * Concurrency demo for M3.4: N buyers try to reserve the same limited stock at the same moment.
- *   npm run test:concurrency [-- --buyers=50 --stock=1]
- * Expected: successes === stock, final stock === 0, never negative, no orders for the losers.
- */
 const arg = (name: string, d: number) => Number(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? d);
 const BUYERS = arg("buyers", 50), STOCK = arg("stock", 1);
 

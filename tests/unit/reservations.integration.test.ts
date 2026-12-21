@@ -3,10 +3,6 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "@/db/client";
 import { changeOrderStatus, reserveProduct } from "@/db/orders";
 
-/**
- * Integration tests against the real PostgreSQL database (needs `npm run db:setup` first).
- * They create their own rows and delete them afterwards.
- */
 let reachable = false;
 try {
   await pool.query("SELECT 1");
@@ -55,7 +51,7 @@ describe.skipIf(!reachable)("reservations (PostgreSQL)", () => {
     expect(results.filter((r) => !r.ok && r.code === "out_of_stock")).toHaveLength(39);
     expect(await stockOf(id)).toBe(0);
     const orders = await db.execute<{ n: number }>(sql`SELECT count(*)::int n FROM order_items WHERE product_id=${id}`);
-    expect(orders.rows[0].n).toBe(1); // no phantom orders for the losers
+    expect(orders.rows[0].n).toBe(1);
   });
 
   it("40 buyers, stock 7: exactly 7 succeed (never oversells)", async () => {
@@ -99,14 +95,10 @@ describe.skipIf(!reachable)("reservations (PostgreSQL)", () => {
     const res = await reserveProduct(db, { buyerId: buyerIds[2], productId: id, quantity: 2 });
     if (!res.ok) throw new Error("setup failed");
     expect(await stockOf(id)).toBe(1);
-    // another buyer cannot cancel it
     expect(await changeOrderStatus(db, { orderId: res.orderId, to: "cancelled", actor: "buyer", buyerId: buyerIds[3] })).toMatchObject({ ok: false, code: "not_found" });
-    // a different vendor cannot touch it
     expect(await changeOrderStatus(db, { orderId: res.orderId, to: "confirmed", actor: "vendor", vendorId: vendorId + 99999 })).toMatchObject({ ok: false, code: "not_found" });
-    // the owner can cancel -> restock
     expect(await changeOrderStatus(db, { orderId: res.orderId, to: "cancelled", actor: "buyer", buyerId: buyerIds[2] })).toMatchObject({ ok: true });
     expect(await stockOf(id)).toBe(3);
-    // cancelling twice is rejected and does not restock twice
     expect(await changeOrderStatus(db, { orderId: res.orderId, to: "cancelled", actor: "buyer", buyerId: buyerIds[2] })).toMatchObject({ ok: false, code: "invalid_transition" });
     expect(await stockOf(id)).toBe(3);
   });

@@ -5,16 +5,8 @@ import sharp from "sharp";
 import { SHOP_THEMES, TREE, productKinds, shopTheme, type IconName } from "./_catalog";
 import { slugify } from "../src/lib/slug";
 
-/**
- * Draws every picture the shop uses (no stock photos, no network):
- *   public/products/<product-type>.webp and <product-type>-b.webp   (~105 item types x 2 views)
- *   public/vendors/shop-1..50.webp                                  (one storefront per seeded shop)
- *   public/vendors/default.webp, public/products/placeholder.webp, public/categories/<slug>.webp
- * Usage: npm run images
- */
 const ROOT = path.resolve("public");
 
-/* ------------------------------- colour helpers ------------------------------- */
 function hsl(h: number, s: number, l: number): string {
   h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
   const k = (n: number) => (n + h / 30) % 12;
@@ -36,8 +28,6 @@ function rng(seed: string) {
   return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909)), ((s >>> 0) % 10000) / 10000);
 }
 
-/* ---------------------------------- icons ---------------------------------- */
-// Each icon is drawn around (400, 285) inside roughly x 170..630, y 120..480.
 const ICONS: Record<IconName, (c: Pal) => string> = {
   headphones: (c) => `
     <path d="M262 340 C262 140 538 140 538 340" fill="none" stroke="${c.dark}" stroke-width="32" stroke-linecap="round"/>
@@ -209,7 +199,6 @@ const ICONS: Record<IconName, (c: Pal) => string> = {
     <rect x="318" y="326" width="164" height="108" rx="14" fill="${c.white}"/><circle cx="400" cy="372" r="22" fill="${c.warm}"/><rect x="348" y="406" width="104" height="10" rx="5" fill="${c.light}"/>`,
 };
 
-/* ---------------------------------- scenes ---------------------------------- */
 const DEFS = (c: Pal) => `
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.bg1}"/><stop offset="1" stop-color="${c.bg2}"/></linearGradient>
   <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.light}"/><stop offset="1" stop-color="${c.main}"/></linearGradient>

@@ -10,7 +10,6 @@ import { logger, timed } from "@/lib/logger";
 import { invalidateCatalogue } from "@/lib/revalidate";
 import type { FormState } from "./types";
 
-/** Reserve: atomic stock decrement (see src/db/orders.ts). Exactly one of two racing buyers wins. */
 export async function reserveAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await actionUser("buyer");
   if (!user) return { message: "Please log in with a buyer account to reserve items." };
@@ -37,7 +36,6 @@ export async function cancelOrderAction(orderId: number): Promise<void> {
   redirect(`/account/orders/${id.data}`);
 }
 
-/** Vendor moves one of THEIR orders forward (confirm / complete / cancel). */
 export async function vendorOrderStatusAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireVendorForAction();
   if (!ctx) return { message: NOT_ALLOWED };

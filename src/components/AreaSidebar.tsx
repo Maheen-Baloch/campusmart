@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Persistent sidebar for account/vendor/admin areas, with the active link highlighted. */
 export default function AreaSidebar({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   const pathname = usePathname();
   return (

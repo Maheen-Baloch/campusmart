@@ -10,7 +10,6 @@ import { queryTopCategoryPaths } from "@/db/queries/catalogue";
 
 type Props = { params: Promise<{ path: string[] }> };
 
-/** ISR: top-level categories pre-built; nested categories (books/engineering/mechanics) built on first visit. */
 export async function generateStaticParams() {
   return (await queryTopCategoryPaths()).map((p) => ({ path: [p] }));
 }

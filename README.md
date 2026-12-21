@@ -132,7 +132,7 @@ src/
   lib/          session, dal (authorisation), validation (Zod), money, upload, rate-limit, logger, ...
   proxy.ts      first-level route protection
 drizzle/        SQL migrations     scripts/  seed, benchmarks, smoke/flow tests     tests/  unit + e2e
-docs/REPORT.md  technical report draft (evidence, tables, diagrams)
+docs/REPORT.md  technical notes (evidence, tables, diagrams)
 ```
 
 ## 6. How the main requirements are met
@@ -154,8 +154,6 @@ Production runs on **Vercel** at https://campusmart-chi.vercel.app. Full details
 6. `vercel deploy --prod`. The build reaches Neon to prerender product/category/vendor pages.
 7. Verify: `curl https://campusmart-chi.vercel.app/api/health`, then `BASE_URL=https://campusmart-chi.vercel.app DATABASE_URL=<unpooled> npm run flows` (41 checks incl. "Publish now" invalidation, Blob upload and the reservation race; all pass), or revalidate by hand:
    `curl -X POST $URL/api/revalidate -H "x-revalidate-secret: $REVALIDATE_SECRET" -H "content-type: application/json" -d '{"tag":"products"}'`.
-
-**Neon tooling for coding agents** (optional): this repo includes the Neon agent skill (`.claude/skills/neon`, `skills-lock.json`) and a project-level Neon MCP server in `.mcp.json` (OAuth, no key in the file, pinned to the production Neon project). Teammates get a sign-in prompt the first time their agent uses it.
 
 ## 8. Known limitations
 

@@ -4,12 +4,6 @@ import { db, pool } from "../src/db/client";
 import { queryCatalogue } from "../src/db/queries/catalogue";
 import { parseCatalogueParams } from "../src/lib/validation";
 
-/**
- * OFFSET vs keyset pagination at increasing depth (M4.1).
- *   npm run bench:pagination [-- --scale=100]
- * --scale=N temporarily multiplies the products table by N inside a transaction that is rolled back,
- * so you can see how the gap grows with table size without touching your real data.
- */
 const SCALE = Number(process.argv.find((a) => a.startsWith("--scale="))?.split("=")[1] ?? 1);
 const LIMIT = 12;
 const RUNS = 15;
@@ -48,7 +42,6 @@ async function main() {
     console.log("page    OFFSET (ms)   keyset (ms)   speed-up");
     const maxPage = Math.floor(total / LIMIT);
     const pages = [1, 10, 50, 100, 500, 1000, 5000, 10000, 15000].filter((p) => p <= maxPage - 1);
-    // Walk with keyset from page 1 to find the cursor row for each depth (done once, untimed).
     for (const page of pages) {
       const offsetMs = await time(() =>
         client.query(`${CARD_SQL} WHERE p.status = 'published' ORDER BY p.created_at DESC, p.id DESC LIMIT ${LIMIT} OFFSET ${(page - 1) * LIMIT}`),
@@ -67,12 +60,10 @@ async function main() {
       console.log(`${String(page).padStart(5)}   ${offsetMs.toFixed(2).padStart(10)}   ${keysetMs.toFixed(2).padStart(11)}   ${(offsetMs / keysetMs).toFixed(1)}x`);
     }
     await client.query("ROLLBACK");
-    // A rolled-back bulk insert leaves dead tuples behind; clean them so later queries are not slowed down.
     if (SCALE > 1) await client.query("VACUUM (ANALYZE) products");
   } finally {
     client.release();
   }
-  // Sanity check that the app's own keyset implementation returns the same first page.
   const p = await queryCatalogue(parseCatalogueParams({ limit: String(LIMIT) }));
   console.log(`\n(app query sanity check: first page has ${p.items.length} items, total ${p.total})`);
   await db.execute(sql`SELECT 1`);

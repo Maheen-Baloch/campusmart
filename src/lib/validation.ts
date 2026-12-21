@@ -2,13 +2,10 @@ import { z } from "zod";
 import { parsePriceToCents } from "./money";
 import { CONDITIONS, SORTS, type Sort } from "./constants";
 
-// Re-exported so server code can keep importing them from here. Client Components must import
-// from "./constants" instead, or Zod ends up in the browser bundle.
 export { CONDITIONS, SORTS, type Sort };
 
 export type FieldErrors = Record<string, string[]>;
 
-/** Flattens a ZodError into { field: [messages] } for forms. */
 export function fieldErrors(error: z.ZodError): FieldErrors {
   const out: FieldErrors = {};
   for (const issue of error.issues) {
@@ -96,7 +93,6 @@ export const revalidateSchema = z
   })
   .refine((v) => v.tag || v.path, { message: "Provide a tag or a path" });
 
-/* ---------- Catalogue query parameters (shared by the page and GET /api/products) ---------- */
 
 export type CatalogueParams = {
   q: string;
@@ -123,7 +119,6 @@ function rupeesToCents(s: string): number | null {
   return Number(s) * 100;
 }
 
-/** Normalises untrusted URL params into a safe, canonical object (also keeps cache keys tidy). */
 export function parseCatalogueParams(raw: Raw, defaults: Partial<CatalogueParams> = {}): CatalogueParams {
   const sortRaw = pick(raw, "sort");
   const category = pick(raw, "category").toLowerCase().trim();

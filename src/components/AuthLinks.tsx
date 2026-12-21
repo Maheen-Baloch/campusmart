@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getSessionClaims } from "@/lib/dal";
 import { logoutAction } from "@/actions/auth";
 
-/** Reads the session cookie, so it is request-time dynamic: always rendered inside <Suspense>. */
 export default async function AuthLinks() {
   const claims = await getSessionClaims();
   if (!claims) {

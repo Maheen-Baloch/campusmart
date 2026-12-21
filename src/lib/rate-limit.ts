@@ -1,8 +1,3 @@
-/**
- * Fixed-window, in-memory rate limiter (used for login attempts).
- * Limitation (documented in the report): state is per server instance, so with several
- * instances the effective limit is multiplied. A Redis-backed limiter is the stretch goal.
- */
 type Entry = { count: number; resetAt: number };
 
 export class RateLimiter {
@@ -12,7 +7,6 @@ export class RateLimiter {
     private readonly windowMs: number,
   ) {}
 
-  /** Records an attempt. Returns whether it is allowed and how long until the window resets. */
   hit(key: string, now: number = Date.now()): { allowed: boolean; retryAfterSec: number; remaining: number } {
     if (this.hits.size > 5000) this.sweep(now);
     const entry = this.hits.get(key);
@@ -35,5 +29,4 @@ export class RateLimiter {
 }
 
 const g = globalThis as unknown as { __cmLoginLimiter?: RateLimiter };
-/** 5 failed logins per 15 minutes per (ip + email). */
 export const loginLimiter = (g.__cmLoginLimiter ??= new RateLimiter(5, 15 * 60 * 1000));

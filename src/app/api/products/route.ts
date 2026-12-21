@@ -4,10 +4,6 @@ import { errors } from "@/lib/api";
 import { logger, timed } from "@/lib/logger";
 import { parseCatalogueParams } from "@/lib/validation";
 
-/**
- * GET /api/products?q=&category=&min=&max=&sort=&limit=&cursor=&dir=
- * Cursor-paginated JSON search (also feeds the header's search suggestions).
- */
 export async function GET(request: NextRequest) {
   const params = parseCatalogueParams(request.nextUrl.searchParams);
   try {

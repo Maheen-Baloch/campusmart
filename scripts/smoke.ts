@@ -3,11 +3,6 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "../src/db/client";
 import { signSession } from "../src/lib/session";
 
-/**
- * HTTP smoke test against a RUNNING server (npm run build && npm start, then npm run smoke).
- * It mints real session cookies for seeded users, so it exercises proxy.ts, the DAL,
- * ownership checks, route handlers, redirects and rewrites end to end.
- */
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 let failed = 0;
 

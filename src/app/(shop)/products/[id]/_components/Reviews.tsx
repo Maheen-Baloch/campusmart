@@ -4,7 +4,6 @@ import { queryCanReview } from "@/db/queries/account";
 import { queryReviews } from "@/db/queries/catalogue";
 import { getCurrentUser } from "@/lib/dal";
 
-/** Dynamic (uncached) and streamed in after the static product shell. */
 export default async function Reviews({ productId }: { productId: number }) {
   const [reviews, user] = await Promise.all([queryReviews(productId), getCurrentUser()]);
   const eligibility = user?.role === "buyer" ? await queryCanReview(user.id, productId) : null;

@@ -16,7 +16,6 @@ const ITEMS_AGG = sql`
     'productId', oi.product_id, 'title', p.title, 'quantity', oi.quantity, 'unitPriceCents', oi.unit_price_cents
   ) ORDER BY oi.id) FILTER (WHERE oi.id IS NOT NULL), '[]'::json) AS items`;
 
-/** Buyer's orders, items included, in ONE query (no per-order follow-up queries). */
 export async function queryBuyerOrders(buyerId: number, limit = 50): Promise<OrderRow[]> {
   const res = await db.execute<OrderRow>(sql`
     SELECT o.id, o.status, o.total_cents AS "totalCents",
@@ -32,10 +31,6 @@ export async function queryBuyerOrders(buyerId: number, limit = 50): Promise<Ord
   return res.rows;
 }
 
-/**
- * Ownership is enforced IN THE QUERY (buyer_id = $2). Someone else's order id simply returns
- * no row, which the page turns into notFound() -> 404, never leaking that the order exists.
- */
 export async function queryBuyerOrder(orderId: number, buyerId: number): Promise<OrderRow | null> {
   const res = await db.execute<OrderRow>(sql`
     SELECT o.id, o.status, o.total_cents AS "totalCents",
@@ -79,7 +74,6 @@ export async function queryBuyerStats(userId: number) {
   return res.rows[0];
 }
 
-/** A buyer may review a product only after a COMPLETED order that contains it. */
 export async function queryCanReview(userId: number, productId: number): Promise<{ eligible: boolean; already: boolean }> {
   const res = await db.execute<{ eligible: boolean; already: boolean }>(sql`
     SELECT

@@ -74,7 +74,6 @@ export async function updateProductAction(productId: number, _prev: FormState, f
   const parsed = readProduct(formData);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values: echo(formData) };
 
-  // Ownership check: the UPDATE below is also scoped by vendor_id, but we fail early with a clear message.
   const [existing] = await db
     .select({ id: products.id, categoryId: products.categoryId })
     .from(products)
@@ -126,14 +125,12 @@ export async function updateProductAction(productId: number, _prev: FormState, f
       }
     }),
   );
-  // "Publish now" expires the cache immediately; a plain save uses stale-while-revalidate.
   const now = intent === "publish";
   invalidateCatalogue({ productId, vendorSlug: ctx.vendor.slug, categoryPath: cat }, now ? "now" : "swr");
   if (oldCat && oldCat !== cat) invalidateCatalogue({ categoryPath: oldCat }, now ? "now" : "swr");
   redirect("/vendor/products");
 }
 
-/** Deletes a product, or unpublishes it when it already has orders (order history must stay intact). */
 export async function deleteProductAction(productId: number): Promise<void> {
   const ctx = await requireVendorForAction();
   if (!ctx) redirect("/login");

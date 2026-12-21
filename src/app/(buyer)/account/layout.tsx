@@ -4,7 +4,7 @@ import { AreaSkeleton } from "@/components/Skeletons";
 import { requireUser } from "@/lib/dal";
 
 async function Gate({ children }: { children: React.ReactNode }) {
-  await requireUser(); // second-level protection (proxy.ts is the first)
+  await requireUser();
   return <>{children}</>;
 }
 

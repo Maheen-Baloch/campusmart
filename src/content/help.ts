@@ -1,4 +1,3 @@
-/** Help-centre articles. Static content -> the /help routes are pre-built (SSG). */
 export type HelpArticle = { slug: string; section: string; title: string; summary: string; body: string[] };
 
 export const helpArticles: HelpArticle[] = [

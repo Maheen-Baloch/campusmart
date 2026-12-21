@@ -1,7 +1,3 @@
-/**
- * Minimal structured (JSON-lines) logger. One line per event so it can be shipped to any
- * log platform (Vercel, Datadog, Loki...) and queried by field.
- */
 type Level = "debug" | "info" | "warn" | "error";
 const order: Record<Level, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
@@ -25,7 +21,6 @@ export const logger = {
   error: (m: string, f?: Record<string, unknown>) => log("error", m, f),
 };
 
-/** Runs `fn`, logging its duration. Use around route handlers and server actions. */
 export async function timed<T>(name: string, fn: () => Promise<T>, fields: Record<string, unknown> = {}): Promise<T> {
   const start = performance.now();
   try {
@@ -33,7 +28,6 @@ export async function timed<T>(name: string, fn: () => Promise<T>, fields: Recor
     logger.info(name, { ...fields, durationMs: Math.round(performance.now() - start) });
     return result;
   } catch (err) {
-    // redirect()/notFound() are thrown control-flow signals, not failures.
     const digest = (err as { digest?: string } | null)?.digest ?? "";
     const level = digest.startsWith("NEXT_") ? "info" : "error";
     log(level, name, {

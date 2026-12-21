@@ -1,10 +1,6 @@
 import "./_env";
 import { pool } from "../src/db/client";
 
-/**
- * EXPLAIN ANALYZE evidence (M4.3). For each query we run it with the secondary indexes DROPPED
- * (inside a transaction that is rolled back, so nothing is changed) and then WITH them.
- */
 const INDEXES = [
   "products_pub_created_idx", "products_pub_price_idx", "products_category_status_idx", "products_vendor_status_idx",
   "products_title_trgm_idx", "orders_buyer_created_idx", "order_items_order_idx", "order_items_product_idx",
